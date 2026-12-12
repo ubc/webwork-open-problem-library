@@ -58,18 +58,19 @@ rserve_eval('Cd <- round(Cd + 2.1, 3)');
 # Regenerate data if serial correlation at lag 1 is < 0.3
 # This happens to be the answer for question part c, so we compute the answer once, then check if the conditions are satisfied before continuing
 rserve_eval('ans_c <- round(cor(Cd[1:14], Cd[2:15]),2)');
-$ans_c = join ", ", rserve_eval('ans_c');
 
-rserve_eval('trial = 0;
-  while(ans_c < 0.3) {
-   if(trial == 20){
-    set.seed(9873);
-    Cd <- arima.sim(list(ar=0.92), sd=0.01, n=30);
-    Cd <- round(Cd + 2.1, 3);}
-   Cd <- arima.sim(list(ar=0.92), sd=0.01, n=30)
-   Cd <- round(Cd + 2.1, 3)
-   trial = trial+1}
+# ans_c must be recomputed inside the loop. Without that, a seed whose first series has
+# ans_c < 0.3 (about 9% of seeds) loops forever, and the R process keeps running after
+# WeBWorK gives up on the page. After 20 tries switch to a fixed seed; stop after 50.
+rserve_eval('trial <- 0;
+  while (ans_c < 0.3 && trial < 50) {
+   if (trial == 20) set.seed(9873);
+   Cd <- arima.sim(list(ar=0.92), sd=0.01, n=30);
+   Cd <- round(Cd + 2.1, 3);
+   ans_c <- round(cor(Cd[1:14], Cd[2:15]),2);
+   trial <- trial + 1}
  ');
+$ans_c = join ", ", rserve_eval('ans_c');
 # while($ans_c < 0.3) {
 #     rserve_eval('Cd <- arima.sim(list(ar=0.92), sd=0.01, n=30)');
 #     rserve_eval('Cd <- round(Cd + 2.1, 3)');
